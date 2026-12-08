@@ -161,6 +161,7 @@ Match the **`+0x...`** offset after `dll` to the table below:
 - **Stutter Every 5 Seconds / Progressive Slowdown & Audio Crackle Over Time:**
   - **Update to v1.1.8+**, which removes the blocking 5-second GPU `settle()` hitch (`#464`), fixes the progressive host RAM leak (`#795`/`#826`), decouples XMA audio decoding from mixer stalls (`#515`), and adds `LARP_AUDIO_LOCK=1` (`#860`).
   - For shader-compile hitches while driving, launch with `LARP_PIPELINE_WAIT_MS=8`, keep your Windows pagefile on an SSD with room, and check pacing data in the `F9` panel.
+  - **Windows AMD Radeon, hitches on pipelines that were drawn before:** AMD's driver stops storing compiled shaders once `%LOCALAPPDATA%\AMD\DxcCache` reaches about 3 GiB, so those pipelines compile again on every launch. Larp no longer fills it with pipelines nothing draws, but it does not shrink a cache that is already full: close larp, delete the files in `DxcCache` once, and expect one slower start while it refills.
 
 ---
 

@@ -193,7 +193,7 @@ impl Pending {
             && kept_under_commit_guard(self.world.load(Ordering::Relaxed), DRAWN_COMMIT_LOW.load(Ordering::Relaxed));
         let keep_resident = compute || keep_quad || keep_graphics_pipelines() || keep_drawn || world;
         let warming = self.needs_blob_only(keep_resident);
-        let amd_skip = skips_blob_only_on_amd(amd_host(), compute, self.base.is_some(), warming);
+        let amd_skip = skips_blob_only_on_amd(amd_host() && !crate::host::on_wine(), compute, self.base.is_some(), warming);
         // A pipeline made only for its blob, whose blob the warm manifest
         // names and is on disk, is passed over without being described
         // (`super::manifest`): no translation, no root signature.
@@ -238,6 +238,7 @@ impl Pending {
         // Passed over and released: only now is it not made.
         let (passed_over, skipped) = passed_over_counted(skip, warmed.is_none());
         if amd_skip {
+            // Released unmade; one a draw asked for meanwhile was made after all and counts as made.
             if warmed.is_none() {
                 AMD_SKIPPED_UNASKED.fetch_add(1, Ordering::Relaxed);
             }
@@ -519,7 +520,8 @@ fn passed_over_counted(skip: bool, released: bool) -> (bool, bool) {
 }
 
 /// Whether [`Pending::make`] leaves a graphics pipeline nothing asked for
-/// and not kept resident (`warming`) unmade on an AMD host, as if passed
+/// and not kept resident (`warming`) unmade on a Windows AMD host (`amd`:
+/// not under Wine, where RADV's cache behaves otherwise), as if passed
 /// over for its blob. AMD's blobs carry no code, only a key into its
 /// driver's own cache, which stops storing at 3 GiB: made for their blobs,
 /// the ~89,000 such pipelines (a few thousand ever drawn) filled it, and the
